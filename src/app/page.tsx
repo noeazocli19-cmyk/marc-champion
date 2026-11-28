@@ -1,0 +1,31 @@
+import { Navbar } from "@/components/portfolio/navbar";
+import { Hero } from "@/components/portfolio/hero";
+import { Activities } from "@/components/portfolio/activities";
+import { Services } from "@/components/portfolio/services";
+import { About } from "@/components/portfolio/about";
+import { Journey } from "@/components/portfolio/journey";
+import { Skills } from "@/components/portfolio/skills";
+import { Testimonials } from "@/components/portfolio/testimonials";
+import { Contact } from "@/components/portfolio/contact";
+import { Footer } from "@/components/portfolio/footer";
+import { ChatWidget } from "@/components/portfolio/chat-widget";
+
+export default function Home() {
+  return (
+    <div className="flex min-h-screen flex-col">
+      <Navbar />
+      <main>
+        <Hero />
+        <Activities />
+        <Services />
+        <About />
+        <Journey />
+        <Skills />
+        <Testimonials />
+        <Contact />
+      </main>
+      <Footer />
+      <ChatWidget />
+    </div>
+  );
+}

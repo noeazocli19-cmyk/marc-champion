@@ -1,0 +1,24 @@
+// Schéma Prisma 6 — PostgreSQL (compatible Neon).
+// Le modèle correspond exactement à celui utilisé par l'API de contact.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  // Recommandé avec Neon pour les migrations (prisma migrate) :
+  // décommente la ligne suivante et renseigne DIRECT_URL dans .env
+  // (chaîne de connexion SANS « -pooler »).
+  // directUrl = env("DIRECT_URL")
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String?
+  message   String
+  createdAt DateTime @default(now())
+}
