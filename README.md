@@ -98,3 +98,37 @@ pnpm start
 - Le formulaire de contact enregistre les messages dans la table `ContactMessage`
   de ta base Neon — visualise-les avec `pnpm prisma studio`.
 - Les témoignages affichés (Noé, Marie France) sont modifiables dans `src/lib/data.ts`.
+
+## Contenus et administration
+
+- Le portfolio garde son design et ajoute les rubriques Vidéos, Blog, Actualités
+  et Événements. Les publications, likes, commentaires modérés et événements
+  analytiques sont stockés dans PostgreSQL via Prisma.
+- Configure `ADMIN_PASSWORD` (12 caractères minimum) et `AUTH_SECRET` (32
+  caractères minimum) dans `.env` et dans les variables d'environnement de
+  l'hébergeur. `AUTH_SECRET` doit être généré aléatoirement et gardé secret.
+- Pour générer un secret sous Windows, exécute `node -e
+  "console.log(require('crypto').randomBytes(32).toString('base64url'))"`,
+  puis copie sa sortie dans `AUTH_SECRET` de `.env`. Choisis un mot de passe
+  administrateur distinct et ne publie jamais ces valeurs.
+- Applique le nouveau schéma à la base avec `pnpm db:push`, puis lance le site
+  et ouvre `/admin`. Le dashboard et ses API vérifient une session signée,
+  stockée dans un cookie HTTP-only.
+- Les statistiques sont dérivées des événements enregistrés : visites de page,
+  lectures visibles de contenu, démarrages vidéo, visionnages d'au moins
+  30 secondes, likes et commentaires. Les visiteurs sont comptés avec un
+  identifiant aléatoire conservé dans un cookie, sans nom ni adresse IP.
+- La suppression d'un contenu est logique : il n'est plus public et ses mesures
+  historiques restent accessibles dans les statistiques.
+- Les visiteurs peuvent aimer un contenu une seule fois par navigateur et les
+  commentaires sont soumis à approbation. La modération est accessible dans le
+  dashboard.
+- Les champs de médias acceptent une URL. Les fichiers vidéo et images doivent
+  être hébergés sur un stockage durable (par exemple un service média ou un CDN) ;
+  aucun stockage local éphémère ni service de téléversement n'est configuré dans
+  ce dépôt.
+
+Le dashboard gère la création, la modification, la publication et la suppression
+des vidéos, blogs, actualités et événements. Les espaces Projets, Galerie photos
+et Paramètres restent à relier à leurs propres données avant d'y effectuer des
+modifications.

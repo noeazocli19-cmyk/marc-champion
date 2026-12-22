@@ -370,6 +370,10 @@ export const navLinks = [
   { label: "Parcours", href: "#parcours" },
   { label: "Compétences", href: "#competences" },
   { label: "Témoignages", href: "#temoignages" },
+  { label: "Vidéos", href: "#videos" },
+  { label: "Blog", href: "#blog" },
+  { label: "Actualités", href: "#actualites" },
+  { label: "Événements", href: "#evenements" },
 ];
 
 export const bioInfo = [

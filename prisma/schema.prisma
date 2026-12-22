@@ -22,3 +22,88 @@ model ContactMessage {
   message   String
   createdAt DateTime @default(now())
 }
+
+enum ContentType {
+  VIDEO
+  BLOG
+  NEWS
+  EVENT
+}
+
+enum CommentStatus {
+  PENDING
+  APPROVED
+  HIDDEN
+}
+
+enum AnalyticsType {
+  VISIT_SESSION
+  PAGE_VIEW
+  CONTENT_VIEW
+  VIDEO_START
+  VIDEO_SIGNIFICANT
+  SHARE
+}
+
+model Content {
+  id          String      @id @default(cuid())
+  slug        String      @unique
+  type        ContentType
+  title       String
+  description String      @db.Text
+  body        String?     @db.Text
+  category    String?
+  author      String      @default("Marc NOUGBOAKIN")
+  mediaUrl    String?
+  thumbnailUrl String?
+  location    String?
+  startsAt    DateTime?
+  published   Boolean     @default(false)
+  publishedAt DateTime?
+  deletedAt   DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  comments    Comment[]
+  likes       ContentLike[]
+  analytics   AnalyticsEvent[]
+
+  @@index([type, published, publishedAt])
+  @@index([deletedAt])
+}
+
+model Comment {
+  id        String        @id @default(cuid())
+  contentId String
+  content   Content       @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  name      String
+  message   String        @db.Text
+  visitorId String?
+  status    CommentStatus @default(PENDING)
+  createdAt DateTime      @default(now())
+
+  @@index([contentId, status, createdAt])
+}
+
+model ContentLike {
+  id        String   @id @default(cuid())
+  contentId String
+  content   Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  visitorId String
+  createdAt DateTime @default(now())
+
+  @@unique([contentId, visitorId])
+}
+
+model AnalyticsEvent {
+  id        String        @id @default(cuid())
+  type      AnalyticsType
+  contentId String?
+  content   Content?      @relation(fields: [contentId], references: [id], onDelete: SetNull)
+  visitorId String
+  eventKey  String        @unique
+  createdAt DateTime      @default(now())
+
+  @@index([type, createdAt])
+  @@index([contentId, type, createdAt])
+  @@index([visitorId, createdAt])
+}

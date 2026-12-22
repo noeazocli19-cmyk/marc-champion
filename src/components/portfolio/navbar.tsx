@@ -15,11 +15,7 @@ import { Button } from "@/components/ui/button";
 
 function ThemeToggle({ className }: { className?: string }) {
   const { resolvedTheme, setTheme } = useTheme();
-  const [mounted, setMounted] = React.useState(false);
-
-  React.useEffect(() => setMounted(true), []);
-
-  const isDark = mounted ? resolvedTheme === "dark" : true;
+  const isDark = resolvedTheme ? resolvedTheme === "dark" : true;
 
   return (
     <Button
@@ -98,7 +94,7 @@ export function Navbar() {
         </a>
 
         {/* Liens desktop */}
-        <ul className="hidden items-center gap-1 lg:flex">
+        <ul className="hidden max-w-[58vw] items-center gap-1 overflow-x-auto lg:flex">
           {navLinks.map((link) => (
             <li key={link.href}>
               <a

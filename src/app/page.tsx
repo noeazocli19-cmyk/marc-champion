@@ -9,6 +9,7 @@ import { Testimonials } from "@/components/portfolio/testimonials";
 import { Contact } from "@/components/portfolio/contact";
 import { Footer } from "@/components/portfolio/footer";
 import { ChatWidget } from "@/components/portfolio/chat-widget";
+import { ContentHub } from "@/components/portfolio/content-hub";
 
 export default function Home() {
   return (
@@ -22,6 +23,9 @@ export default function Home() {
         <Journey />
         <Skills />
         <Testimonials />
+        <section className="space-y-20 py-24 md:py-32">
+          <ContentHub />
+        </section>
         <Contact />
       </main>
       <Footer />
