@@ -2,7 +2,8 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BarChart3, CalendarDays, FileText, Image, LogOut, MessageSquare, Newspaper, Play, Settings, Users, BriefcaseBusiness, LayoutDashboard } from "lucide-react";
+import { upload } from "@vercel/blob/client";
+import { BarChart3, CalendarDays, FileText, Image as ImageIcon, LogOut, MessageSquare, Newspaper, Play, Settings, Users, BriefcaseBusiness, LayoutDashboard, UploadCloud } from "lucide-react";
 
 type Kind = "VIDEO" | "BLOG" | "NEWS" | "EVENT";
 type Item = {
@@ -33,7 +34,7 @@ const nav = [
   { id: "visitors", label: "Visiteurs", icon: Users },
   ...kinds.map(({ type, label, icon }) => ({ id: type, label, icon })),
   { id: "projects", label: "Projets", icon: BriefcaseBusiness },
-  { id: "gallery", label: "Galerie photos", icon: Image },
+  { id: "gallery", label: "Galerie photos", icon: ImageIcon },
   { id: "comments", label: "Commentaires", icon: MessageSquare },
   { id: "settings", label: "Paramètres", icon: Settings },
 ];
@@ -42,6 +43,27 @@ const blank = (type: Kind): Omit<Item, "id" | "slug"> => ({
   thumbnailUrl: "", location: "", startsAt: "", published: false, publishedAt: null,
   deletedAt: null,
 });
+
+const blogDrafts = [
+  {
+    title: "L’éducation : semer aujourd’hui, préparer demain",
+    category: "Éducation",
+    description: "Quelques pistes pour accompagner les apprenants avec patience, confiance et exigence.",
+    body: `Éduquer, ce n’est pas seulement transmettre des connaissances. C’est aussi aider chaque apprenant à découvrir ses capacités, à poser des questions et à prendre confiance en lui.\n\nLa patience est essentielle : chacun avance à son rythme. Un cadre clair, des explications concrètes et des encouragements sincères peuvent transformer une difficulté en occasion d’apprendre.\n\nLa curiosité se cultive au quotidien. Relier les leçons à la vie, écouter les idées des jeunes et leur donner la possibilité de participer rend l’apprentissage plus vivant.\n\nFormer les jeunes, c’est préparer l’avenir ensemble. Chaque progrès compte, et chaque geste de transmission peut ouvrir de nouvelles possibilités.`,
+  },
+  {
+    title: "La musique, un langage qui rassemble",
+    category: "Musique & culture",
+    description: "La pratique musicale développe l’écoute, la créativité et le plaisir de construire ensemble.",
+    body: `La musique permet de partager une émotion au-delà des mots. Elle rassemble des personnes différentes autour d’un rythme, d’une mélodie et d’un moment commun.\n\nApprendre un instrument demande de la régularité. Quelques minutes de pratique attentive, répétées souvent, sont plus utiles qu’un effort isolé. Il faut accepter les erreurs : elles font partie du chemin et aident à progresser.\n\nJouer à plusieurs apprend aussi à écouter. Chacun trouve sa place, respecte le tempo et contribue à l’harmonie du groupe. Cette expérience nourrit la confiance et l’esprit d’équipe.\n\nQue l’on débute ou que l’on joue depuis longtemps, la musique reste une invitation à créer, à transmettre et à faire vivre la culture.`,
+  },
+  {
+    title: "Bien préparer un événement, c’est bien accueillir",
+    category: "Événementiel",
+    description: "Une organisation attentive aide chaque invité à profiter pleinement d’un événement.",
+    body: `Un événement réussi commence par une intention claire : à qui s’adresse-t-il et quel souvenir souhaite-t-on laisser ? Cette question guide les choix de programme, de lieu et de rythme.\n\nLa préparation repose ensuite sur des détails concrets : confirmer les horaires, répartir les responsabilités, vérifier le matériel et prévoir une solution de secours. Une liste simple évite bien des oublis.\n\nLe jour venu, l’accueil fait toute la différence. Une information claire, une équipe disponible et une animation attentive permettent aux participants de se sentir à leur place.\n\nEnfin, prendre le temps de faire un bilan aide à progresser. Écouter les retours, remercier les personnes mobilisées et noter les améliorations transforme chaque rendez-vous en expérience utile.`,
+  },
+];
 
 export function AdminPanel({ authenticated }: { authenticated: boolean }) {
   const router = useRouter();
@@ -56,6 +78,8 @@ export function AdminPanel({ authenticated }: { authenticated: boolean }) {
   const [editing, setEditing] = useState<Item | null>(null);
   const [form, setForm] = useState<Omit<Item, "id" | "slug">>(blank("VIDEO"));
   const [saving, setSaving] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [uploadStatus, setUploadStatus] = useState("");
 
   async function load() {
     const [contentRes, statsRes, commentsRes] = await Promise.all([
@@ -129,6 +153,7 @@ export function AdminPanel({ authenticated }: { authenticated: boolean }) {
   function startCreate(type: Kind) {
     setEditing(null);
     setForm(blank(type));
+    setUploadStatus("");
   }
 
   function startEdit(item: Item) {
@@ -141,6 +166,53 @@ export function AdminPanel({ authenticated }: { authenticated: boolean }) {
       published: item.published, publishedAt: item.publishedAt, deletedAt: item.deletedAt,
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function uploadMedia(file: File, field: "mediaUrl" | "thumbnailUrl", purpose: "image" | "video") {
+    const maxSize = purpose === "video" ? 500 * 1024 * 1024 : 12 * 1024 * 1024;
+    if (file.size > maxSize) {
+      setError(`Fichier trop volumineux. Maximum : ${purpose === "video" ? "500 Mo" : "12 Mo"}.`);
+      return;
+    }
+    setError("");
+    setUploadStatus(`Import de « ${file.name} »…`);
+    setUploadProgress(0);
+    try {
+      const extension = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "media";
+      const blob = await upload(
+        `portfolio/${purpose}/${crypto.randomUUID()}.${extension}`,
+        file,
+        {
+          access: "public",
+          handleUploadUrl: "/api/media/upload",
+          clientPayload: purpose,
+          multipart: file.size > 5 * 1024 * 1024,
+          onUploadProgress: ({ percentage }) => setUploadProgress(Math.round(percentage)),
+        }
+      );
+      setForm((current) => ({ ...current, [field]: blob.url }));
+      setUploadStatus("Import terminé. Le média sera enregistré avec la publication.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Import du fichier impossible.");
+      setUploadStatus("");
+    } finally {
+      setUploadProgress(null);
+    }
+  }
+
+  function applyBlogDraft(index: string) {
+    const draft = blogDrafts[Number(index)];
+    if (!draft) return;
+    setForm((current) => ({
+      ...current,
+      type: "BLOG",
+      title: draft.title,
+      category: draft.category,
+      description: draft.description,
+      body: draft.body,
+      published: false,
+    }));
+    setEditing(null);
   }
 
   async function save(event: FormEvent) {
@@ -166,6 +238,7 @@ export function AdminPanel({ authenticated }: { authenticated: boolean }) {
       if (!response.ok) throw new Error(data.error ?? "Enregistrement impossible.");
       setEditing(null);
       setForm(blank(form.type));
+      setUploadStatus("");
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Enregistrement impossible.");
@@ -290,19 +363,45 @@ export function AdminPanel({ authenticated }: { authenticated: boolean }) {
             <form onSubmit={save} className="h-fit space-y-4 rounded-2xl border border-border bg-card p-5">
               <h2 className="font-semibold">{editing ? "Modifier la publication" : "Nouvelle publication"}</h2>
               <label className="block space-y-1 text-sm">Type<select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as Kind })} className="w-full rounded-lg border border-border bg-background p-2">{kinds.map((kind) => <option key={kind.type} value={kind.type}>{kind.label}</option>)}</select></label>
+              {form.type === "BLOG" && <label className="block space-y-1 text-sm">Partir d’un brouillon rédigé
+                <select defaultValue="" onChange={(e) => applyBlogDraft(e.target.value)} className="w-full rounded-lg border border-border bg-background p-2">
+                  <option value="">Choisir un exemple à adapter…</option>
+                  {blogDrafts.map((draft, index) => <option key={draft.title} value={index}>{draft.title}</option>)}
+                </select>
+                <span className="block text-xs text-muted-foreground">Ces exemples sont des brouillons modifiables, non publiés automatiquement.</span>
+              </label>}
               <label className="block space-y-1 text-sm">Titre<input required minLength={2} maxLength={160} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full rounded-lg border border-border bg-background p-2" /></label>
-              <label className="block space-y-1 text-sm">Description<textarea required maxLength={5000} rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full rounded-lg border border-border bg-background p-2" /></label>
-              {form.type !== "VIDEO" && <label className="block space-y-1 text-sm">Contenu complet<textarea maxLength={50000} rows={6} value={form.body ?? ""} onChange={(e) => setForm({ ...form, body: e.target.value })} className="w-full rounded-lg border border-border bg-background p-2" placeholder="Texte, paragraphes, listes…" /></label>}
+              <label className="block space-y-1 text-sm">{form.type === "BLOG" ? "Petite introduction" : "Description"}<textarea required maxLength={5000} rows={form.type === "BLOG" ? 2 : 3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full rounded-lg border border-border bg-background p-2" placeholder={form.type === "BLOG" ? "Un court résumé visible avant la lecture…" : undefined} /></label>
+              {form.type !== "VIDEO" && <label className="block space-y-1 text-sm">{form.type === "BLOG" ? "Article complet" : "Informations complémentaires"}<textarea maxLength={50000} rows={8} value={form.body ?? ""} onChange={(e) => setForm({ ...form, body: e.target.value })} className="w-full rounded-lg border border-border bg-background p-2" placeholder="Séparez les paragraphes par une ligne vide." /></label>}
               <label className="block space-y-1 text-sm">Catégorie<input maxLength={80} value={form.category ?? ""} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full rounded-lg border border-border bg-background p-2" /></label>
-              <label className="block space-y-1 text-sm">{form.type === "VIDEO" ? "URL vidéo" : form.type === "EVENT" ? "Lien inscription (facultatif)" : "URL média"}<input type="url" value={form.mediaUrl ?? ""} onChange={(e) => setForm({ ...form, mediaUrl: e.target.value })} className="w-full rounded-lg border border-border bg-background p-2" placeholder="https://…" /></label>
-              <label className="block space-y-1 text-sm">{form.type === "VIDEO" ? "URL miniature" : "URL image de couverture"}<input type="url" value={form.thumbnailUrl ?? ""} onChange={(e) => setForm({ ...form, thumbnailUrl: e.target.value })} className="w-full rounded-lg border border-border bg-background p-2" placeholder="https://…" /></label>
+              {form.type === "VIDEO" && <>
+                <label className="block space-y-1 text-sm">Importer une vidéo (MP4, WebM ou MOV)
+                  <span className="mt-1 flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-border bg-background p-3 hover:border-signal">
+                    <UploadCloud size={20} className="text-signal" />
+                    <span className="text-xs text-muted-foreground">{form.mediaUrl ? "Remplacer la vidéo" : "Choisir une vidéo sur l’appareil"} · 500 Mo max.</span>
+                    <input type="file" accept="video/mp4,video/webm,video/quicktime" className="sr-only" onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadMedia(file, "mediaUrl", "video"); e.currentTarget.value = ""; }} />
+                  </span>
+                </label>
+                {form.mediaUrl && <video src={form.mediaUrl} controls preload="metadata" className="max-h-40 w-full rounded-lg bg-black" />}
+              </>}
+              {form.type === "EVENT" && <label className="block space-y-1 text-sm">Lien d’inscription ou d’information (facultatif)<input type="url" value={form.mediaUrl ?? ""} onChange={(e) => setForm({ ...form, mediaUrl: e.target.value })} className="w-full rounded-lg border border-border bg-background p-2" placeholder="https://…" /></label>}
+              <label className="block space-y-1 text-sm">{form.type === "VIDEO" ? "Importer une miniature" : form.type === "EVENT" ? "Importer l’affiche" : "Importer l’image de couverture"}
+                <span className="mt-1 flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-border bg-background p-3 hover:border-signal">
+                  <ImageIcon size={20} className="text-signal" />
+                  <span className="text-xs text-muted-foreground">{form.thumbnailUrl ? "Remplacer l’image" : "Choisir une image"} · JPG, PNG ou WebP · 12 Mo max.</span>
+                  <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="sr-only" onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadMedia(file, "thumbnailUrl", "image"); e.currentTarget.value = ""; }} />
+                </span>
+              </label>
+              {form.thumbnailUrl && <img src={form.thumbnailUrl} alt="Aperçu de l’image de couverture importée" className="max-h-40 w-full rounded-lg object-cover" />}
+              {uploadProgress !== null && <div role="status" className="space-y-2 text-sm"><div className="flex justify-between"><span>{uploadStatus}</span><span>{uploadProgress}%</span></div><progress className="w-full accent-orange-500" max={100} value={uploadProgress} /></div>}
+              {uploadStatus && uploadProgress === null && <p role="status" className="text-xs text-muted-foreground">{uploadStatus}</p>}
               {form.type === "EVENT" && <>
                 <label className="block space-y-1 text-sm">Date et heure<input type="datetime-local" value={form.startsAt ?? ""} onChange={(e) => setForm({ ...form, startsAt: e.target.value })} className="w-full rounded-lg border border-border bg-background p-2" /></label>
                 <label className="block space-y-1 text-sm">Lieu<input maxLength={240} value={form.location ?? ""} onChange={(e) => setForm({ ...form, location: e.target.value })} className="w-full rounded-lg border border-border bg-background p-2" /></label>
               </>}
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.published} onChange={(e) => setForm({ ...form, published: e.target.checked })} />Publier immédiatement</label>
-              <div className="flex gap-2"><button disabled={saving} className="flex-1 rounded-full bg-signal px-4 py-2.5 font-semibold text-white disabled:opacity-50">{saving ? "Enregistrement…" : editing ? "Enregistrer" : "Créer"}</button>{editing && <button type="button" onClick={() => { setEditing(null); setForm(blank(active as Kind)); }} className="rounded-full border border-border px-4">Annuler</button>}</div>
-              <p className="text-xs text-muted-foreground">Les fichiers doivent être hébergés sur une URL durable (YouTube, Vimeo ou stockage média externe).</p>
+              <div className="flex gap-2"><button disabled={saving || uploadProgress !== null} className="flex-1 rounded-full bg-signal px-4 py-2.5 font-semibold text-white disabled:opacity-50">{saving ? "Enregistrement…" : editing ? "Enregistrer" : "Créer"}</button>{editing && <button type="button" onClick={() => { setEditing(null); setForm(blank(active as Kind)); }} className="rounded-full border border-border px-4">Annuler</button>}</div>
+              <p className="text-xs text-muted-foreground">Images et vidéos importées directement depuis l’appareil et conservées dans le stockage média du site.</p>
             </form>
           </section>
         )}

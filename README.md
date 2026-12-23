@@ -123,10 +123,25 @@ pnpm start
 - Les visiteurs peuvent aimer un contenu une seule fois par navigateur et les
   commentaires sont soumis à approbation. La modération est accessible dans le
   dashboard.
-- Les champs de médias acceptent une URL. Les fichiers vidéo et images doivent
-  être hébergés sur un stockage durable (par exemple un service média ou un CDN) ;
-  aucun stockage local éphémère ni service de téléversement n'est configuré dans
-  ce dépôt.
+- Les fichiers image et vidéo ne sont pas stockés dans le navigateur ou sur le
+  disque éphémère du serveur : ils sont importés dans un Vercel Blob Store.
+
+### Importer des images et vidéos depuis le dashboard
+
+1. Dans Vercel, ouvre le projet, va dans **Storage → Create Database/Store → Blob**
+   et crée un store **Public** connecté aux environnements Production et Preview.
+2. Ajoute la variable `BLOB_READ_WRITE_TOKEN` générée par le store dans les
+   variables d'environnement Vercel. Pour les imports locaux, relie le projet
+   avec Vercel CLI et récupère également cette variable dans `.env.local`.
+3. Redéploie l'application. Dans `/admin`, sélectionne une image de couverture
+   pour un blog, une actualité ou un événement, ou une vidéo et sa miniature.
+   Les vidéos jusqu'à 500 Mo sont envoyées directement du navigateur vers Blob.
+4. Les images sont limitées à 12 Mo. Les types acceptés sont JPG, PNG, WebP et
+   AVIF ; les vidéos acceptées sont MP4, WebM et MOV.
+
+Dans l'onglet Blogs, le formulaire propose trois brouillons en français
+(éducation, musique, organisation d'événements). Choisis-en un, adapte le texte,
+ajoute une image de couverture puis enregistre-le comme brouillon ou publie-le.
 
 Le dashboard gère la création, la modification, la publication et la suppression
 des vidéos, blogs, actualités et événements. Les espaces Projets, Galerie photos
