@@ -13,7 +13,7 @@ import { ContentHub } from "@/components/portfolio/content-hub";
 
 export default function Home() {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col pb-20 lg:pb-0">
       <Navbar />
       <main>
         <Hero />

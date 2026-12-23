@@ -2,7 +2,17 @@
 
 import * as React from "react";
 import { useTheme } from "next-themes";
-import { ArrowUpRight, Menu, Moon, Sun } from "lucide-react";
+import {
+  ArrowUpRight,
+  BookOpen,
+  BriefcaseBusiness,
+  Home,
+  Mail,
+  Menu,
+  Moon,
+  Sun,
+  Video,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { navLinks, siteConfig } from "@/lib/data";
 import {
@@ -12,6 +22,14 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+
+const mobileLinks = [
+  { label: "Accueil", href: "#top", icon: Home, activeKey: "" },
+  { label: "Activités", href: "#activites", icon: BriefcaseBusiness, activeKey: "#activites" },
+  { label: "Blog", href: "#blog", icon: BookOpen, activeKey: "#blog" },
+  { label: "Vidéos", href: "#videos", icon: Video, activeKey: "#videos" },
+  { label: "Contact", href: "#contact", icon: Mail, activeKey: "#contact" },
+];
 
 function ThemeToggle({ className }: { className?: string }) {
   const { resolvedTheme, setTheme } = useTheme();
@@ -70,6 +88,7 @@ export function Navbar() {
   }, []);
 
   return (
+    <>
     <header
       className={cn(
         "fixed inset-x-0 top-0 z-50 transition-all duration-300",
@@ -173,6 +192,36 @@ export function Navbar() {
         </div>
       </nav>
     </header>
+    <nav
+      aria-label="Navigation mobile"
+      className="fixed inset-x-0 bottom-0 z-[60] border-t border-border/70 bg-background/90 px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] shadow-[0_-8px_30px_rgba(0,0,0,0.12)] backdrop-blur-xl lg:hidden"
+    >
+      <div className="mx-auto flex max-w-lg items-center justify-around">
+        {mobileLinks.map(({ label, href, icon: Icon, activeKey }) => {
+          const selected = active === activeKey;
+          return (
+            <a
+              key={href}
+              href={href}
+              aria-current={selected ? "location" : undefined}
+              className={cn(
+                "group flex min-w-[3.5rem] flex-col items-center gap-1 rounded-xl px-2 py-1 text-[10px] font-medium transition-colors",
+                selected ? "text-signal" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <span className={cn(
+                "grid h-8 w-10 place-items-center rounded-full transition-all",
+                selected ? "bg-signal/10" : "group-hover:bg-secondary"
+              )}>
+                <Icon className={cn("h-[18px] w-[18px]", selected && "stroke-[2.5px]")} />
+              </span>
+              {label}
+            </a>
+          );
+        })}
+      </div>
+    </nav>
+    </>
   );
 }
 
