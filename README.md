@@ -130,9 +130,12 @@ pnpm start
 
 1. Dans Vercel, ouvre le projet, va dans **Storage → Create Database/Store → Blob**
    et crée un store **Public** connecté aux environnements Production et Preview.
-2. Ajoute la variable `BLOB_READ_WRITE_TOKEN` générée par le store dans les
-   variables d'environnement Vercel. Pour les imports locaux, relie le projet
-   avec Vercel CLI et récupère également cette variable dans `.env.local`.
+2. Si Vercel signale qu'une variable `BLOB_STORE_ID` existe déjà, donne au
+   préfixe personnalisé la valeur `MARC_BLOB`, puis coche l'option du jeton
+   lecture-écriture. Le site accepte le nom généré
+   `MARC_BLOB_READ_WRITE_TOKEN` ainsi que le nom standard
+   `BLOB_READ_WRITE_TOKEN`. Pour les imports locaux, configure aussi le jeton
+   correspondant dans `.env.local`.
 3. Redéploie l'application. Dans `/admin`, sélectionne une image de couverture
    pour un blog, une actualité ou un événement, ou une vidéo et sa miniature.
    Les vidéos jusqu'à 500 Mo sont envoyées directement du navigateur vers Blob.

@@ -8,6 +8,9 @@ const videoTypes = ["video/mp4", "video/webm", "video/quicktime"];
 const payloadSchema = z.enum(["image", "video"]);
 
 export async function POST(request: Request) {
+  const blobToken =
+    process.env.MARC_BLOB_READ_WRITE_TOKEN ??
+    process.env.BLOB_READ_WRITE_TOKEN;
   let body: HandleUploadBody;
   try {
     body = (await request.json()) as HandleUploadBody;
@@ -29,6 +32,7 @@ export async function POST(request: Request) {
     const response = await handleUpload({
       body,
       request,
+      token: blobToken,
       onBeforeGenerateToken: async (pathname, clientPayload) => {
         if (!(await hasAdminSession())) {
           throw new Error("Connectez-vous au tableau de bord pour importer des médias.");
@@ -53,7 +57,7 @@ export async function POST(request: Request) {
     const status = message.includes("Connectez-vous") ? 401 : 400;
     return NextResponse.json(
       {
-        error: process.env.BLOB_READ_WRITE_TOKEN
+        error: blobToken
           ? message
           : "Le stockage média n’est pas encore configuré. Ajoutez un Blob Store Vercel et sa variable BLOB_READ_WRITE_TOKEN.",
       },
